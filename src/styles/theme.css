@@ -1390,11 +1390,14 @@ video {
    RESPONSIVE & MOBILE FIXED TOPBAR
    ======================== */
 @media (max-width: 1024px) {
-  .nav-links {
+  .nav-links,
+  .btn-call-nav {
     display: none;
   }
   .mobile-menu-btn {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .hero-grid,
   .zigzag-row,

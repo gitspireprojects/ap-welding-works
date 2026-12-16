@@ -131,6 +131,9 @@ export default function Navbar({ lang, setLang, theme, setTheme, t }) {
           <a href="#gallery" onClick={(e) => handleSectionLink(e, 'gallery')}>{t.nav.works}</a>
           <a href="#areas" onClick={(e) => handleSectionLink(e, 'areas')}>{t.nav.areas}</a>
           <a href="#contact" onClick={(e) => handleSectionLink(e, 'contact')}>{t.nav.contact}</a>
+          <a href={`tel:${SITE_CONFIG.phoneRaw}`} style={{ color: 'var(--gold)', borderBottom: 'none' }}>
+            {t.nav.callNow}: {SITE_CONFIG.phoneDisplay}
+          </a>
         </div>
       )}
     </>
