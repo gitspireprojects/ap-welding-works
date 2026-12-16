@@ -6,7 +6,7 @@ export const SITE_CONFIG = {
   locationShort: 'Melur, Madurai, Tamil Nadu',
   phoneRaw: '+919787274608',
   phoneDisplay: '+91 9787274608',
-  whatsappNumber: '919787274608',
+  whatsappNumber: '918838411248',
   whatsappDefaultMsg:
     'Hello AP Welding & Fabrication Works, I would like to request a quotation for welding/fabrication work.',
   instagramUrl: 'https://www.instagram.com/manikandan608621?gwpx=MW5iN2drMmx4ZjQwNw==',
