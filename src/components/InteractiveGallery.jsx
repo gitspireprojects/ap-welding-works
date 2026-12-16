@@ -4,45 +4,52 @@ import { GALLERY_ITEMS } from '../data/gallery';
 
 export default function InteractiveGallery({ lang, t }) {
   const [filter, setFilter] = useState('all');
-  const [isPaused, setIsPaused] = useState(false);
 
+  const outerRef = useRef(null);
   const trackRef = useRef(null);
-  const offsetRef = useRef(0);
+  const isPausedRef = useRef(false);
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
-  const startOffsetRef = useRef(0);
+  const startScrollLeftRef = useRef(0);
+  const fractionalScrollRef = useRef(0);
 
   const filteredItems = useMemo(() => {
     if (filter === 'all') return GALLERY_ITEMS;
     return GALLERY_ITEMS.filter((item) => item.category === filter);
   }, [filter]);
 
-  // Duplicate items so the marquee loops seamlessly
+  // Triplicate items for seamless infinite horizontal loop
   const displayItems = useMemo(() => {
     if (filteredItems.length === 0) return [];
     return [...filteredItems, ...filteredItems, ...filteredItems];
   }, [filteredItems]);
 
   useEffect(() => {
-    offsetRef.current = 0;
-    if (trackRef.current) {
-      trackRef.current.style.transform = 'translate3d(0px, 0, 0)';
+    if (outerRef.current) {
+      outerRef.current.scrollLeft = 0;
+      fractionalScrollRef.current = 0;
     }
   }, [filter]);
 
   useEffect(() => {
     let rafId;
-    const speed = 0.65; // smooth px per frame
+    const speed = 0.7;
 
     const step = () => {
-      if (trackRef.current && !isPaused && !isDraggingRef.current) {
-        const singleSetWidth = trackRef.current.scrollWidth / 3;
+      const outer = outerRef.current;
+      const track = trackRef.current;
+      if (outer && track && !isPausedRef.current && !isDraggingRef.current) {
+        const singleSetWidth = track.scrollWidth / 3;
         if (singleSetWidth > 0) {
-          offsetRef.current -= speed;
-          if (Math.abs(offsetRef.current) >= singleSetWidth) {
-            offsetRef.current += singleSetWidth;
+          fractionalScrollRef.current += speed;
+          if (fractionalScrollRef.current >= 1) {
+            const px = Math.floor(fractionalScrollRef.current);
+            fractionalScrollRef.current -= px;
+            outer.scrollLeft += px;
           }
-          trackRef.current.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+          if (outer.scrollLeft >= singleSetWidth * 2) {
+            outer.scrollLeft -= singleSetWidth;
+          }
         }
       }
       rafId = requestAnimationFrame(step);
@@ -50,30 +57,35 @@ export default function InteractiveGallery({ lang, t }) {
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [isPaused, displayItems]);
+  }, [displayItems]);
 
-  const handlePointerDown = (e) => {
+  const handleMouseDown = (e) => {
+    if (!outerRef.current) return;
     isDraggingRef.current = true;
-    setIsPaused(true);
-    startXRef.current = e.clientX;
-    startOffsetRef.current = offsetRef.current;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    isPausedRef.current = true;
+    startXRef.current = e.pageX;
+    startScrollLeftRef.current = outerRef.current.scrollLeft;
   };
 
-  const handlePointerMove = (e) => {
-    if (!isDraggingRef.current || !trackRef.current) return;
-    const dx = e.clientX - startXRef.current;
+  const handleMouseMove = (e) => {
+    if (!isDraggingRef.current || !outerRef.current || !trackRef.current) return;
+    e.preventDefault();
+    const dx = e.pageX - startXRef.current;
+    outerRef.current.scrollLeft = startScrollLeftRef.current - dx;
+
     const singleSetWidth = trackRef.current.scrollWidth / 3;
-    let next = startOffsetRef.current + dx;
     if (singleSetWidth > 0) {
-      if (next > 0) next -= singleSetWidth;
-      if (Math.abs(next) >= singleSetWidth) next += singleSetWidth;
+      if (outerRef.current.scrollLeft <= 0) {
+        outerRef.current.scrollLeft += singleSetWidth;
+        startScrollLeftRef.current += singleSetWidth;
+      } else if (outerRef.current.scrollLeft >= singleSetWidth * 2) {
+        outerRef.current.scrollLeft -= singleSetWidth;
+        startScrollLeftRef.current -= singleSetWidth;
+      }
     }
-    offsetRef.current = next;
-    trackRef.current.style.transform = `translate3d(${next}px, 0, 0)`;
   };
 
-  const handlePointerUp = () => {
+  const stopMouseDrag = () => {
     isDraggingRef.current = false;
   };
 
@@ -97,23 +109,32 @@ export default function InteractiveGallery({ lang, t }) {
             </button>
           ))}
         </div>
-
-        <p className="gallery-hint">{t.gallery.hint}</p>
       </div>
 
       <div
+        ref={outerRef}
         className="gallery-track-outer"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => {
-          isDraggingRef.current = false;
-          setIsPaused(false);
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') isPausedRef.current = true;
         }}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={() => {
-          handlePointerUp();
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') {
+            isDraggingRef.current = false;
+            isPausedRef.current = false;
+          }
         }}
-        onPointerCancel={handlePointerUp}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={stopMouseDrag}
+        onTouchStart={() => {
+          isPausedRef.current = true;
+        }}
+        onTouchEnd={() => {
+          isPausedRef.current = false;
+        }}
+        onTouchCancel={() => {
+          isPausedRef.current = false;
+        }}
       >
         <div className="gallery-track" ref={trackRef}>
           {displayItems.map((item, idx) => (
@@ -134,7 +155,7 @@ export default function InteractiveGallery({ lang, t }) {
                   {lang === 'ta' ? item.titleTa : item.titleEn}
                 </h3>
                 <div className="gallery-card-loc">
-                  <MapPin size={14} color="#d4af37" />
+                  <MapPin size={14} color="var(--gold)" />
                   <span>{lang === 'ta' ? item.locationTa : item.locationEn}</span>
                 </div>
               </div>

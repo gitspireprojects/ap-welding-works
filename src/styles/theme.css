@@ -949,11 +949,20 @@ video {
 
 .gallery-track-outer {
   position: relative;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-  padding: 8px 0 18px;
+  padding: 8px 20px 18px;
+}
+
+.gallery-track-outer::-webkit-scrollbar {
+  display: none;
 }
 
 .gallery-track-outer:active {
